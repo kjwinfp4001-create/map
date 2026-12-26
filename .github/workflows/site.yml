@@ -1,0 +1,15 @@
+name: 웹사이트 확인
+on: { workflow_dispatch: {}, push: { branches: [main] } }
+jobs:
+  live: # 진짜 주소에서 세 명이 방에 들어가 본다
+    runs-on: ubuntu-latest
+    env: { SITE: "https://kjwinfp4001-create.github.io/map/" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 새 파일이 올라올 때까지 기다리기
+        run: |
+          for i in $(seq 1 30); do curl -fsS "${SITE}game.html?$i" -o g.html && cmp -s g.html game.html && curl -fsS "${SITE}index.html?$i" -o i.html && cmp -s i.html index.html && echo 올라옴 && exit 0; sleep 10; done
+          echo "웹사이트가 안 열림"; curl -sI "$SITE" | head -3; exit 1
+      - run: pip install -q playwright pillow && playwright install --with-deps chromium > /dev/null
+      - run: python3 test/multi.py
+        timeout-minutes: 12
